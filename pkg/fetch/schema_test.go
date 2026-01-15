@@ -16,57 +16,57 @@ func TestFetchSchemas(t *testing.T) {
 
 		if strings.Contains(path, "Entity.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "Entity"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "Entity"}`))
 			return
 		}
 		if strings.Contains(path, "EntityMeta.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "EntityMeta"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "EntityMeta"}`))
 			return
 		}
 		if strings.Contains(path, "EntityEnvelope.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "EntityEnvelope"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "EntityEnvelope"}`))
 			return
 		}
 		if strings.Contains(path, "Component.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "Component"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "Component"}`))
 			return
 		}
 		if strings.Contains(path, "API.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "API"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "API"}`))
 			return
 		}
 		if strings.Contains(path, "System.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "System"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "System"}`))
 			return
 		}
 		if strings.Contains(path, "Domain.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "Domain"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "Domain"}`))
 			return
 		}
 		if strings.Contains(path, "Resource.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "Resource"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "Resource"}`))
 			return
 		}
 		if strings.Contains(path, "Group.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "Group"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "Group"}`))
 			return
 		}
 		if strings.Contains(path, "User.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "User"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "User"}`))
 			return
 		}
 		if strings.Contains(path, "Location.v1alpha1.schema.json") {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"type": "object", "title": "Location"}`))
+			_, _ = w.Write([]byte(`{"type": "object", "title": "Location"}`))
 			return
 		}
 
@@ -95,13 +95,13 @@ func TestFetchSchemas(t *testing.T) {
 func TestResolveLatestVersion_Success(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]string{"tag_name": "v1.25.0"}
-		json.NewEncoder(w).Encode(response)
+		_ = json.NewEncoder(w).Encode(response)
 	}))
 	defer server.Close()
 
 	// Since we can't easily mock the URL, we'll just verify the function structure
 	// by testing that the package compiles and the function signature is correct
-	var fn func() (string, error) = ResolveLatestVersion
+	var fn = ResolveLatestVersion
 	_ = fn // Verify function signature
 }
 
