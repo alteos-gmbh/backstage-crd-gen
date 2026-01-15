@@ -21,7 +21,7 @@ go install github.com/alteos-gmbh/backstage-crd-gen@latest
 
 ### Prerequisites
 
-- Go 1.23+
+- Go 1.25+
 - [controller-gen](https://book.kubebuilder.io/reference/controller-gen) (installed automatically with `go install sigs.k8s.io/controller-tools/cmd/controller-gen@latest`)
 
 ## Usage

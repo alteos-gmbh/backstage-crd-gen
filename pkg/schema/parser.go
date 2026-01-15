@@ -21,8 +21,6 @@ type JSONSchema struct {
 	Required    []string               `json:"required,omitempty"`
 	Items       *JSONSchema            `json:"items,omitempty"`
 	AllOf       []*JSONSchema          `json:"allOf,omitempty"`
-	AnyOf       []*JSONSchema          `json:"anyOf,omitempty"`
-	OneOf       []*JSONSchema          `json:"oneOf,omitempty"`
 	Enum        []interface{}          `json:"enum,omitempty"`
 	Const       interface{}            `json:"const,omitempty"`
 	Default     interface{}            `json:"default,omitempty"`
@@ -109,7 +107,7 @@ func extractSpec(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSch
 	// Check in allOf compositions
 	for _, subSchema := range schema.AllOf {
 		resolved := resolveRefs(subSchema, allSchemas)
-		if resolved.Properties != nil {
+		if resolved != nil && resolved.Properties != nil {
 			if spec, ok := resolved.Properties["spec"]; ok {
 				return resolveRefs(spec, allSchemas)
 			}
@@ -121,58 +119,34 @@ func extractSpec(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSch
 
 // resolveRefs resolves $ref references in a schema
 func resolveRefs(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSchema {
-	if schema == nil {
-		return nil
+	if schema == nil || schema.Ref == "" {
+		return schema
 	}
 
-	if schema.Ref != "" {
-		resolved := resolveRef(schema.Ref, schema, allSchemas)
-		if resolved != nil {
-			return resolved
-		}
-	}
+	ref := schema.Ref
 
-	return schema
-}
-
-// resolveRef resolves a single $ref reference
-func resolveRef(ref string, currentSchema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSchema {
 	// Handle local references like "#/definitions/foo" or "#/$defs/foo"
 	if strings.HasPrefix(ref, "#/") {
 		parts := strings.Split(strings.TrimPrefix(ref, "#/"), "/")
 		if len(parts) >= 2 {
-			switch parts[0] {
-			case "definitions":
-				if currentSchema.Definitions != nil {
-					if def, ok := currentSchema.Definitions[parts[1]]; ok {
-						return def
-					}
-				}
-			case "$defs":
-				if currentSchema.Defs != nil {
-					if def, ok := currentSchema.Defs[parts[1]]; ok {
-						return def
-					}
-				}
+			if parts[0] == "definitions" && schema.Definitions != nil {
+				return schema.Definitions[parts[1]]
+			}
+			if parts[0] == "$defs" && schema.Defs != nil {
+				return schema.Defs[parts[1]]
 			}
 		}
 		return nil
 	}
 
-	// Handle external file references like "EntityMeta.schema.json"
-	refFile := ref
-	refPath := ""
-	if idx := strings.Index(ref, "#"); idx != -1 {
-		refFile = ref[:idx]
-		refPath = ref[idx:]
-	}
-
+	// Handle external file references like "EntityMeta.schema.json#/path"
+	refFile, refPath, _ := strings.Cut(ref, "#")
 	if refSchema, ok := allSchemas[refFile]; ok {
 		if refPath == "" {
 			return refSchema
 		}
-		// Resolve path within the referenced schema
-		return resolveRef(refPath, refSchema, allSchemas)
+		// Resolve path within referenced schema
+		return resolveRefs(&JSONSchema{Ref: "#" + refPath, Definitions: refSchema.Definitions, Defs: refSchema.Defs}, allSchemas)
 	}
 
 	return nil

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"text/template"
-	"unicode"
 
 	"github.com/alteos-gmbh/backstage-crd-gen/pkg/schema"
 )
@@ -120,6 +120,73 @@ type FieldData struct {
 	Markers  []string // Kubebuilder validation markers
 }
 
+// Print columns for each entity kind
+var printColumnsMap = map[string][]PrintColumnData{
+	"Component": {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
+	"API":       {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
+	"System":    {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
+	"Domain":    {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
+	"Resource":  {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
+	"Group":     {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Parent", Type: "string", JSONPath: ".spec.parent"}},
+	"User":      {{Name: "DisplayName", Type: "string", JSONPath: ".spec.profile.displayName"}, {Name: "Email", Type: "string", JSONPath: ".spec.profile.email"}},
+	"Location":  {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Target", Type: "string", JSONPath: ".spec.target"}},
+}
+
+// Common base fields shared by most entities
+var baseFields = []FieldData{
+	{GoName: "Type", GoType: "string", JSONName: "type", Required: false},
+	{GoName: "Lifecycle", GoType: "string", JSONName: "lifecycle", Required: false},
+	{GoName: "Owner", GoType: "string", JSONName: "owner", Required: true},
+}
+
+// Additional fields per entity kind (appended to baseFields, or replaces if starts with Type)
+var entityFieldsMap = map[string][]FieldData{
+	"Component": {
+		{GoName: "System", GoType: "string", JSONName: "system", Required: false},
+		{GoName: "SubcomponentOf", GoType: "string", JSONName: "subcomponentOf", Required: false},
+		{GoName: "ProvidesApis", GoType: "[]string", JSONName: "providesApis", Required: false},
+		{GoName: "ConsumesApis", GoType: "[]string", JSONName: "consumesApis", Required: false},
+		{GoName: "DependsOn", GoType: "[]string", JSONName: "dependsOn", Required: false},
+		{GoName: "DependencyOf", GoType: "[]string", JSONName: "dependencyOf", Required: false},
+	},
+	"API": {
+		{GoName: "Definition", GoType: "string", JSONName: "definition", Required: true},
+		{GoName: "System", GoType: "string", JSONName: "system", Required: false},
+	},
+	"System": {
+		{GoName: "Domain", GoType: "string", JSONName: "domain", Required: false},
+	},
+	"Domain": {}, // Just base fields
+	"Resource": {
+		{GoName: "System", GoType: "string", JSONName: "system", Required: false},
+		{GoName: "DependsOn", GoType: "[]string", JSONName: "dependsOn", Required: false},
+		{GoName: "DependencyOf", GoType: "[]string", JSONName: "dependencyOf", Required: false},
+	},
+	// These replace base fields entirely
+	"Group": {
+		{GoName: "Type", GoType: "string", JSONName: "type", Required: true},
+		{GoName: "Profile", GoType: "*Profile", JSONName: "profile", Required: false},
+		{GoName: "Parent", GoType: "string", JSONName: "parent", Required: false},
+		{GoName: "Children", GoType: "[]string", JSONName: "children", Required: true},
+		{GoName: "Members", GoType: "[]string", JSONName: "members", Required: false},
+	},
+	"User": {
+		{GoName: "Profile", GoType: "*Profile", JSONName: "profile", Required: false},
+		{GoName: "MemberOf", GoType: "[]string", JSONName: "memberOf", Required: true},
+	},
+	"Location": {
+		{GoName: "Type", GoType: "string", JSONName: "type", Required: false},
+		{GoName: "Target", GoType: "string", JSONName: "target", Required: false},
+		{GoName: "Targets", GoType: "[]string", JSONName: "targets", Required: false},
+		{GoName: "Presence", GoType: "string", JSONName: "presence", Required: false},
+	},
+}
+
+// Custom fields added to specific entity kinds
+var customFieldsMap = map[string][]FieldData{
+	"Resource": {{GoName: "Alteos", GoType: "apiextensionsv1.JSON", JSONName: "alteos", Required: false, Comment: "Alteos-specific configuration"}},
+}
+
 // GenerateTypes generates Go types from parsed schemas
 func GenerateTypes(entities []*schema.ParsedEntity, outputDir string) error {
 	if err := os.MkdirAll(outputDir, 0755); err != nil {
@@ -182,31 +249,7 @@ func generateShortName(kind string) string {
 }
 
 func getPrintColumns(kind string) []PrintColumnData {
-	switch kind {
-	case "Component", "API", "System", "Domain", "Resource":
-		return []PrintColumnData{
-			{Name: "Type", Type: "string", JSONPath: ".spec.type"},
-			{Name: "Owner", Type: "string", JSONPath: ".spec.owner"},
-			{Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"},
-		}
-	case "Group":
-		return []PrintColumnData{
-			{Name: "Type", Type: "string", JSONPath: ".spec.type"},
-			{Name: "Parent", Type: "string", JSONPath: ".spec.parent"},
-		}
-	case "User":
-		return []PrintColumnData{
-			{Name: "DisplayName", Type: "string", JSONPath: ".spec.profile.displayName"},
-			{Name: "Email", Type: "string", JSONPath: ".spec.profile.email"},
-		}
-	case "Location":
-		return []PrintColumnData{
-			{Name: "Type", Type: "string", JSONPath: ".spec.type"},
-			{Name: "Target", Type: "string", JSONPath: ".spec.target"},
-		}
-	default:
-		return nil
-	}
+	return printColumnsMap[kind]
 }
 
 func extractFields(entity *schema.ParsedEntity) []FieldData {
@@ -218,7 +261,7 @@ func extractFields(entity *schema.ParsedEntity) []FieldData {
 	}
 
 	// Get field names and sort them for consistent output
-	var fieldNames []string
+	fieldNames := make([]string, 0, len(entity.Spec.Properties))
 	for name := range entity.Spec.Properties {
 		fieldNames = append(fieldNames, name)
 	}
@@ -254,80 +297,29 @@ func extractFields(entity *schema.ParsedEntity) []FieldData {
 	return fields
 }
 
-// appendCustomFields adds custom fields for specific entity kinds
 func appendCustomFields(kind string, fields []FieldData) []FieldData {
-	switch kind {
-	case "Resource":
-		// Add Alteos-specific configuration field
-		fields = append(fields, FieldData{
-			GoName:   "Alteos",
-			GoType:   "apiextensionsv1.JSON",
-			JSONName: "alteos",
-			Required: false,
-			Comment:  "Alteos-specific configuration",
-		})
+	if custom, ok := customFieldsMap[kind]; ok {
+		fields = append(fields, custom...)
 	}
 	return fields
 }
 
 func getCommonFields(kind string) []FieldData {
-	// Common fields for Backstage entities based on the kind
-	fields := []FieldData{
-		{GoName: "Type", GoType: "string", JSONName: "type", Required: false},
-		{GoName: "Lifecycle", GoType: "string", JSONName: "lifecycle", Required: false},
-		{GoName: "Owner", GoType: "string", JSONName: "owner", Required: true},
+	extra, ok := entityFieldsMap[kind]
+	if !ok {
+		result := make([]FieldData, len(baseFields))
+		copy(result, baseFields)
+		return result
 	}
-
-	switch kind {
-	case "Component":
-		fields = append(fields,
-			FieldData{GoName: "System", GoType: "string", JSONName: "system", Required: false},
-			FieldData{GoName: "SubcomponentOf", GoType: "string", JSONName: "subcomponentOf", Required: false},
-			FieldData{GoName: "ProvidesApis", GoType: "[]string", JSONName: "providesApis", Required: false},
-			FieldData{GoName: "ConsumesApis", GoType: "[]string", JSONName: "consumesApis", Required: false},
-			FieldData{GoName: "DependsOn", GoType: "[]string", JSONName: "dependsOn", Required: false},
-			FieldData{GoName: "DependencyOf", GoType: "[]string", JSONName: "dependencyOf", Required: false},
-		)
-	case "API":
-		fields = append(fields,
-			FieldData{GoName: "Definition", GoType: "string", JSONName: "definition", Required: true},
-			FieldData{GoName: "System", GoType: "string", JSONName: "system", Required: false},
-		)
-	case "System":
-		fields = append(fields,
-			FieldData{GoName: "Domain", GoType: "string", JSONName: "domain", Required: false},
-		)
-	case "Domain":
-		// Domain typically just has owner
-	case "Resource":
-		fields = append(fields,
-			FieldData{GoName: "System", GoType: "string", JSONName: "system", Required: false},
-			FieldData{GoName: "DependsOn", GoType: "[]string", JSONName: "dependsOn", Required: false},
-			FieldData{GoName: "DependencyOf", GoType: "[]string", JSONName: "dependencyOf", Required: false},
-		)
-	case "Group":
-		fields = []FieldData{
-			{GoName: "Type", GoType: "string", JSONName: "type", Required: true},
-			{GoName: "Profile", GoType: "*Profile", JSONName: "profile", Required: false},
-			{GoName: "Parent", GoType: "string", JSONName: "parent", Required: false},
-			{GoName: "Children", GoType: "[]string", JSONName: "children", Required: true},
-			{GoName: "Members", GoType: "[]string", JSONName: "members", Required: false},
-		}
-	case "User":
-		fields = []FieldData{
-			{GoName: "Profile", GoType: "*Profile", JSONName: "profile", Required: false},
-			{GoName: "MemberOf", GoType: "[]string", JSONName: "memberOf", Required: true},
-		}
-	case "Location":
-		fields = []FieldData{
-			{GoName: "Type", GoType: "string", JSONName: "type", Required: false},
-			{GoName: "Target", GoType: "string", JSONName: "target", Required: false},
-			{GoName: "Targets", GoType: "[]string", JSONName: "targets", Required: false},
-			{GoName: "Presence", GoType: "string", JSONName: "presence", Required: false},
-		}
+	// Group, User, Location define their own full field set (start with Type or Profile)
+	if len(extra) > 0 && (extra[0].GoName == "Type" || extra[0].GoName == "Profile") {
+		return extra
 	}
-
-	return fields
+	// Others extend base fields
+	result := make([]FieldData, 0, len(baseFields)+len(extra))
+	result = append(result, baseFields...)
+	result = append(result, extra...)
+	return result
 }
 
 // generateValidationMarkers creates kubebuilder validation markers from JSON schema constraints
@@ -420,47 +412,17 @@ func schemaToGoType(s *schema.JSONSchema, allSchemas map[string]*schema.JSONSche
 	return typeStr
 }
 
+// wordBoundary matches positions before uppercase letters or at delimiters
+var wordBoundary = regexp.MustCompile(`([a-z])([A-Z])|[_\-]`)
+
 func toGoFieldName(jsonName string) string {
-	// Convert camelCase or snake_case to PascalCase
-	words := splitWords(jsonName)
-	var result strings.Builder
-	for _, word := range words {
-		if len(word) > 0 {
-			result.WriteString(strings.ToUpper(string(word[0])))
-			if len(word) > 1 {
-				result.WriteString(word[1:])
-			}
+	// Insert space at word boundaries, then split and title-case
+	spaced := wordBoundary.ReplaceAllString(jsonName, "${1} ${2}")
+	words := strings.Fields(spaced)
+	for i, w := range words {
+		if len(w) > 0 {
+			words[i] = strings.ToUpper(w[:1]) + strings.ToLower(w[1:])
 		}
 	}
-	return result.String()
-}
-
-func splitWords(s string) []string {
-	var words []string
-	var current strings.Builder
-
-	for i, r := range s {
-		if r == '_' || r == '-' {
-			if current.Len() > 0 {
-				words = append(words, current.String())
-				current.Reset()
-			}
-			continue
-		}
-
-		if unicode.IsUpper(r) && i > 0 {
-			if current.Len() > 0 {
-				words = append(words, current.String())
-				current.Reset()
-			}
-		}
-
-		current.WriteRune(unicode.ToLower(r))
-	}
-
-	if current.Len() > 0 {
-		words = append(words, current.String())
-	}
-
-	return words
+	return strings.Join(words, "")
 }

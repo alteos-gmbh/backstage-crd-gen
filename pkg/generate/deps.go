@@ -5,126 +5,19 @@ import (
 	"fmt"
 	"os/exec"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/alteos-gmbh/backstage-crd-gen/internal/versions"
 )
 
-// Version represents a semantic version
-type Version struct {
-	Major int
-	Minor int
-	Patch int
-}
+var versionRegex = regexp.MustCompile(`(?:Version:\s*)?v?(\d+)\.(\d+)\.(\d+)`)
 
-// ParseVersion parses a version string like "v0.16.0" or "0.16.0"
-func ParseVersion(s string) (Version, error) {
-	s = strings.TrimPrefix(s, "v")
-	parts := strings.Split(s, ".")
-	if len(parts) < 2 {
-		return Version{}, fmt.Errorf("invalid version format: %s", s)
-	}
-
-	major, err := strconv.Atoi(parts[0])
-	if err != nil {
-		return Version{}, fmt.Errorf("invalid major version: %s", parts[0])
-	}
-
-	minor, err := strconv.Atoi(parts[1])
-	if err != nil {
-		return Version{}, fmt.Errorf("invalid minor version: %s", parts[1])
-	}
-
-	patch := 0
-	if len(parts) >= 3 {
-		// Handle versions like "0.16.0-rc.1" by taking only the numeric part
-		patchStr := strings.Split(parts[2], "-")[0]
-		patch, err = strconv.Atoi(patchStr)
-		if err != nil {
-			return Version{}, fmt.Errorf("invalid patch version: %s", parts[2])
-		}
-	}
-
-	return Version{Major: major, Minor: minor, Patch: patch}, nil
-}
-
-// Compare returns -1 if v < other, 0 if v == other, 1 if v > other
-func (v Version) Compare(other Version) int {
-	if v.Major != other.Major {
-		if v.Major < other.Major {
-			return -1
-		}
-		return 1
-	}
-	if v.Minor != other.Minor {
-		if v.Minor < other.Minor {
-			return -1
-		}
-		return 1
-	}
-	if v.Patch != other.Patch {
-		if v.Patch < other.Patch {
-			return -1
-		}
-		return 1
-	}
-	return 0
-}
-
-func (v Version) String() string {
-	return fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch)
-}
-
-// CheckControllerGen verifies that controller-gen is installed and meets the minimum version requirement
-func CheckControllerGen() error {
-	// Check if controller-gen is in PATH
+// CheckControllerGen verifies controller-gen is installed and meets minimum version.
+// Returns the installed version string, or an error if not found or too old.
+func CheckControllerGen() (string, error) {
 	path, err := exec.LookPath("controller-gen")
 	if err != nil {
-		return fmt.Errorf("controller-gen not found in PATH. Please install it with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s", versions.MinControllerGenVersion)
-	}
-
-	// Get the version
-	cmd := exec.Command(path, "--version")
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to get controller-gen version: %w\nstderr: %s", err, stderr.String())
-	}
-
-	// Parse version from output (format: "Version: v0.16.0")
-	output := strings.TrimSpace(stdout.String())
-	versionRegex := regexp.MustCompile(`(?:Version:\s*)?v?(\d+\.\d+\.\d+)`)
-	matches := versionRegex.FindStringSubmatch(output)
-	if len(matches) < 2 {
-		return fmt.Errorf("could not parse controller-gen version from output: %s", output)
-	}
-
-	installedVersion, err := ParseVersion(matches[1])
-	if err != nil {
-		return fmt.Errorf("failed to parse installed version: %w", err)
-	}
-
-	minVersion, err := ParseVersion(versions.MinControllerGenVersion)
-	if err != nil {
-		return fmt.Errorf("failed to parse minimum version: %w", err)
-	}
-
-	if installedVersion.Compare(minVersion) < 0 {
-		return fmt.Errorf("controller-gen version %s is below minimum required version %s. Please upgrade with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s",
-			installedVersion.String(), minVersion.String(), versions.MinControllerGenVersion)
-	}
-
-	return nil
-}
-
-// GetControllerGenVersion returns the installed controller-gen version
-func GetControllerGenVersion() (string, error) {
-	path, err := exec.LookPath("controller-gen")
-	if err != nil {
-		return "", fmt.Errorf("controller-gen not found in PATH")
+		return "", fmt.Errorf("controller-gen not found. Install with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s", versions.MinControllerGenVersion)
 	}
 
 	cmd := exec.Command(path, "--version")
@@ -136,11 +29,42 @@ func GetControllerGenVersion() (string, error) {
 	}
 
 	output := strings.TrimSpace(stdout.String())
-	versionRegex := regexp.MustCompile(`(?:Version:\s*)?v?(\d+\.\d+\.\d+)`)
 	matches := versionRegex.FindStringSubmatch(output)
-	if len(matches) < 2 {
-		return output, nil // Return raw output if we can't parse it
+	if len(matches) < 4 {
+		return output, nil // Return raw output if unparseable
 	}
 
-	return matches[1], nil
+	installedVersion := fmt.Sprintf("%s.%s.%s", matches[1], matches[2], matches[3])
+
+	if !isVersionAtLeast(installedVersion, versions.MinControllerGenVersion) {
+		return "", fmt.Errorf("controller-gen %s is below minimum %s. Upgrade with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s",
+			installedVersion, versions.MinControllerGenVersion, versions.MinControllerGenVersion)
+	}
+
+	return installedVersion, nil
+}
+
+// isVersionAtLeast returns true if version >= minVersion (simple major.minor.patch comparison)
+func isVersionAtLeast(version, minVersion string) bool {
+	v := parseVersionParts(version)
+	min := parseVersionParts(minVersion)
+
+	if v[0] != min[0] {
+		return v[0] > min[0]
+	}
+	if v[1] != min[1] {
+		return v[1] > min[1]
+	}
+	return v[2] >= min[2]
+}
+
+// parseVersionParts extracts [major, minor, patch] as ints, defaults to 0 on error
+func parseVersionParts(s string) [3]int {
+	s = strings.TrimPrefix(s, "v")
+	parts := strings.Split(s, ".")
+	var result [3]int
+	for i := 0; i < 3 && i < len(parts); i++ {
+		_, _ = fmt.Sscanf(strings.Split(parts[i], "-")[0], "%d", &result[i])
+	}
+	return result
 }

@@ -38,14 +38,11 @@ func init() {
 
 func runGenerate(cmd *cobra.Command, args []string) error {
 	// Check controller-gen dependency
-	if err := generate.CheckControllerGen(); err != nil {
+	controllerGenVersion, err := generate.CheckControllerGen()
+	if err != nil {
 		return err
 	}
-
-	controllerGenVersion, err := generate.GetControllerGenVersion()
-	if err == nil {
-		fmt.Printf("Using controller-gen version: %s\n", controllerGenVersion)
-	}
+	fmt.Printf("Using controller-gen version: %s\n", controllerGenVersion)
 
 	// Resolve latest version if needed
 	resolvedVersion := backstageVersion

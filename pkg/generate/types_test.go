@@ -148,36 +148,6 @@ func TestToGoFieldName(t *testing.T) {
 	}
 }
 
-func TestSplitWords(t *testing.T) {
-	tests := []struct {
-		input    string
-		expected []string
-	}{
-		{"camelCase", []string{"camel", "case"}},
-		{"snake_case", []string{"snake", "case"}},
-		{"kebab-case", []string{"kebab", "case"}},
-		{"PascalCase", []string{"pascal", "case"}},
-		{"simple", []string{"simple"}},
-		{"XMLParser", []string{"x", "m", "l", "parser"}},
-		{"", nil},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.input, func(t *testing.T) {
-			result := splitWords(tt.input)
-			if len(result) != len(tt.expected) {
-				t.Errorf("expected %d words, got %d: %v", len(tt.expected), len(result), result)
-				return
-			}
-			for i, word := range result {
-				if word != tt.expected[i] {
-					t.Errorf("expected word %d to be %q, got %q", i, tt.expected[i], word)
-				}
-			}
-		})
-	}
-}
-
 func TestGenerateValidationMarkers(t *testing.T) {
 	minLen := 1
 	maxLen := 100
