@@ -31,7 +31,7 @@ func CheckControllerGen() (string, error) {
 	output := strings.TrimSpace(stdout.String())
 	matches := versionRegex.FindStringSubmatch(output)
 	if len(matches) < 4 {
-		return output, nil // Return raw output if unparseable
+		return "", fmt.Errorf("unparseable version output from controller-gen: %q", output)
 	}
 
 	installedVersion := fmt.Sprintf("%s.%s.%s", matches[1], matches[2], matches[3])

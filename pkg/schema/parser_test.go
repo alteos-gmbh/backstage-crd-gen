@@ -211,7 +211,7 @@ func TestResolveRefs_LocalDefinition(t *testing.T) {
 		},
 	}
 
-	result := resolveRefs(schema, nil)
+	result := resolveRefs(schema, nil, schema.Definitions, schema.Defs)
 
 	if result == nil {
 		t.Fatal("expected non-nil result")
@@ -236,7 +236,7 @@ func TestResolveRefs_ExternalFile(t *testing.T) {
 		Ref: "EntityMeta.schema.json",
 	}
 
-	result := resolveRefs(schema, allSchemas)
+	result := resolveRefs(schema, allSchemas, nil, nil)
 
 	if result == nil {
 		t.Fatal("expected non-nil result")

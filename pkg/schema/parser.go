@@ -100,16 +100,16 @@ func extractSpec(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSch
 	// First check if spec is directly in properties
 	if schema.Properties != nil {
 		if spec, ok := schema.Properties["spec"]; ok {
-			return resolveRefs(spec, allSchemas)
+			return resolveRefs(spec, allSchemas, schema.Definitions, schema.Defs)
 		}
 	}
 
 	// Check in allOf compositions
 	for _, subSchema := range schema.AllOf {
-		resolved := resolveRefs(subSchema, allSchemas)
+		resolved := resolveRefs(subSchema, allSchemas, schema.Definitions, schema.Defs)
 		if resolved != nil && resolved.Properties != nil {
 			if spec, ok := resolved.Properties["spec"]; ok {
-				return resolveRefs(spec, allSchemas)
+				return resolveRefs(spec, allSchemas, resolved.Definitions, resolved.Defs)
 			}
 		}
 	}
@@ -118,7 +118,9 @@ func extractSpec(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSch
 }
 
 // resolveRefs resolves $ref references in a schema
-func resolveRefs(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSchema {
+// rootDefinitions and rootDefs are the definitions from the originating root schema,
+// needed because nested schemas don't carry their own definitions
+func resolveRefs(schema *JSONSchema, allSchemas map[string]*JSONSchema, rootDefinitions, rootDefs map[string]*JSONSchema) *JSONSchema {
 	if schema == nil || schema.Ref == "" {
 		return schema
 	}
@@ -129,11 +131,11 @@ func resolveRefs(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSch
 	if strings.HasPrefix(ref, "#/") {
 		parts := strings.Split(strings.TrimPrefix(ref, "#/"), "/")
 		if len(parts) >= 2 {
-			if parts[0] == "definitions" && schema.Definitions != nil {
-				return schema.Definitions[parts[1]]
+			if parts[0] == "definitions" && rootDefinitions != nil {
+				return rootDefinitions[parts[1]]
 			}
-			if parts[0] == "$defs" && schema.Defs != nil {
-				return schema.Defs[parts[1]]
+			if parts[0] == "$defs" && rootDefs != nil {
+				return rootDefs[parts[1]]
 			}
 		}
 		return nil
@@ -145,8 +147,8 @@ func resolveRefs(schema *JSONSchema, allSchemas map[string]*JSONSchema) *JSONSch
 		if refPath == "" {
 			return refSchema
 		}
-		// Resolve path within referenced schema
-		return resolveRefs(&JSONSchema{Ref: "#" + refPath, Definitions: refSchema.Definitions, Defs: refSchema.Defs}, allSchemas)
+		// Resolve path within referenced schema, using the referenced schema's definitions
+		return resolveRefs(&JSONSchema{Ref: "#" + refPath}, allSchemas, refSchema.Definitions, refSchema.Defs)
 	}
 
 	return nil
