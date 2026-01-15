@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"fmt"
+
+	"github.com/alteos-gmbh/backstage-crd-gen/internal/versions"
 	"github.com/spf13/cobra"
 )
 
@@ -16,6 +19,16 @@ func Execute() error {
 	return rootCmd.Execute()
 }
 
+var versionCmd = &cobra.Command{
+	Use:   "version",
+	Short: "Print version information",
+	Run: func(cmd *cobra.Command, args []string) {
+		fmt.Printf("backstage-crd-gen %s\n", versions.Version)
+		fmt.Printf("Build time: %s\n", versions.BuildTime)
+	},
+}
+
 func init() {
 	rootCmd.AddCommand(generateCmd)
+	rootCmd.AddCommand(versionCmd)
 }

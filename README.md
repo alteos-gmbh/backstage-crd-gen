@@ -7,7 +7,7 @@ A CLI tool that generates Kubernetes Custom Resource Definitions (CRDs) from Bac
 This tool fetches JSON schemas from the [Backstage](https://backstage.io/) repository and generates Kubernetes CRDs for all catalog entity types.
 The generated CRDs allow you to store Backstage catalog entities as native Kubernetes resources.
 
-Source: https://github.com/backstage/backstage/tree/master/packages/catalog-model/src/schema/kinds
+Source: [https://github.com/backstage/backstage/tree/master/packages/catalog-model/src/schema/kinds]
 
 > **Note:** Kubernetes CRDs only allow `name` and `generateName` in the metadata schema. Backstage-specific metadata fields (`title`, `description`, `tags`, `links`) cannot be included in the CRD and must be stored elsewhere (e.g., in annotations or a separate field) if needed.
 
@@ -176,7 +176,7 @@ make build
 
 ## Architecture
 
-```
+```text
 backstage-crd-gen/
 ├── cmd/
 │   ├── root.go          # CLI root command

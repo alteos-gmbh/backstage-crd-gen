@@ -5,7 +5,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
+
+var httpClient = &http.Client{
+	Timeout: 10 * time.Second,
+}
+
+const userAgent = "backstage-crd-gen"
 
 const (
 	githubAPILatestRelease = "https://api.github.com/repos/backstage/backstage/releases/latest"
@@ -33,7 +40,13 @@ type SchemaMap map[string][]byte
 
 // ResolveLatestVersion fetches the latest Backstage release version from GitHub
 func ResolveLatestVersion() (string, error) {
-	resp, err := http.Get(githubAPILatestRelease)
+	req, err := http.NewRequest(http.MethodGet, githubAPILatestRelease, nil)
+	if err != nil {
+		return "", fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("failed to fetch latest release: %w", err)
 	}
@@ -78,7 +91,13 @@ func FetchSchemas(version string) (SchemaMap, error) {
 }
 
 func fetchURL(url string) ([]byte, error) {
-	resp, err := http.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

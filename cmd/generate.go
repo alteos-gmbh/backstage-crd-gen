@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/alteos-gmbh/backstage-crd-gen/internal/versions"
 	"github.com/alteos-gmbh/backstage-crd-gen/pkg/fetch"
 	"github.com/alteos-gmbh/backstage-crd-gen/pkg/generate"
 	"github.com/alteos-gmbh/backstage-crd-gen/pkg/schema"
@@ -12,8 +13,8 @@ import (
 )
 
 var (
-	version   string
-	outputDir string
+	backstageVersion string
+	outputDir        string
 )
 
 var generateCmd = &cobra.Command{
@@ -23,15 +24,15 @@ var generateCmd = &cobra.Command{
 Kubernetes Custom Resource Definitions (CRDs) for each entity type.
 
 Requirements:
-  controller-gen >= v` + generate.MinControllerGenVersion + `
+  controller-gen >= v` + versions.MinControllerGenVersion + `
 
 Install controller-gen with:
-  go install sigs.k8s.io/controller-tools/cmd/controller-gen@v` + generate.MinControllerGenVersion,
+  go install sigs.k8s.io/controller-tools/cmd/controller-gen@v` + versions.MinControllerGenVersion,
 	RunE: runGenerate,
 }
 
 func init() {
-	generateCmd.Flags().StringVarP(&version, "version", "v", "latest", "Backstage version (e.g., v1.23.0)")
+	generateCmd.Flags().StringVarP(&backstageVersion, "version", "v", "latest", "Backstage version (e.g., v1.23.0)")
 	generateCmd.Flags().StringVarP(&outputDir, "output", "o", "", "Output directory (defaults to version name)")
 }
 
@@ -47,8 +48,8 @@ func runGenerate(cmd *cobra.Command, args []string) error {
 	}
 
 	// Resolve latest version if needed
-	resolvedVersion := version
-	if version == "latest" {
+	resolvedVersion := backstageVersion
+	if backstageVersion == "latest" {
 		var err error
 		resolvedVersion, err = fetch.ResolveLatestVersion()
 		if err != nil {

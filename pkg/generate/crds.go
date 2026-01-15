@@ -6,24 +6,28 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/alteos-gmbh/backstage-crd-gen/internal/versions"
 )
 
-const goModTemplate = `module backstage-crds
+func goModTemplate() string {
+	return fmt.Sprintf(`module backstage-crds
 
-go 1.23
+go %s
 
 require (
-	k8s.io/apiextensions-apiserver v0.35.0
-	k8s.io/apimachinery v0.35.0
-	sigs.k8s.io/controller-runtime v0.20.0
+	k8s.io/apiextensions-apiserver v%s
+	k8s.io/apimachinery v%s
+	sigs.k8s.io/controller-runtime v%s
 )
-`
+`, versions.GoVersion, versions.K8sAPIExtensionsVersion, versions.K8sAPIMachineryVersion, versions.ControllerRuntimeVersion)
+}
 
 // GenerateCRDs generates CRD YAML files using controller-gen
 func GenerateCRDs(typesDir, outputDir string) error {
 	// Create go.mod in the temp directory
 	goModPath := filepath.Join(typesDir, "go.mod")
-	if err := os.WriteFile(goModPath, []byte(goModTemplate), 0644); err != nil {
+	if err := os.WriteFile(goModPath, []byte(goModTemplate()), 0644); err != nil {
 		return fmt.Errorf("failed to write go.mod: %w", err)
 	}
 

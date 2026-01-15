@@ -7,10 +7,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-)
 
-// MinControllerGenVersion is the minimum required version of controller-gen
-const MinControllerGenVersion = "0.16.0"
+	"github.com/alteos-gmbh/backstage-crd-gen/internal/versions"
+)
 
 // Version represents a semantic version
 type Version struct {
@@ -82,7 +81,7 @@ func CheckControllerGen() error {
 	// Check if controller-gen is in PATH
 	path, err := exec.LookPath("controller-gen")
 	if err != nil {
-		return fmt.Errorf("controller-gen not found in PATH. Please install it with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s", MinControllerGenVersion)
+		return fmt.Errorf("controller-gen not found in PATH. Please install it with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s", versions.MinControllerGenVersion)
 	}
 
 	// Get the version
@@ -108,14 +107,14 @@ func CheckControllerGen() error {
 		return fmt.Errorf("failed to parse installed version: %w", err)
 	}
 
-	minVersion, err := ParseVersion(MinControllerGenVersion)
+	minVersion, err := ParseVersion(versions.MinControllerGenVersion)
 	if err != nil {
 		return fmt.Errorf("failed to parse minimum version: %w", err)
 	}
 
 	if installedVersion.Compare(minVersion) < 0 {
 		return fmt.Errorf("controller-gen version %s is below minimum required version %s. Please upgrade with: go install sigs.k8s.io/controller-tools/cmd/controller-gen@v%s",
-			installedVersion.String(), minVersion.String(), MinControllerGenVersion)
+			installedVersion.String(), minVersion.String(), versions.MinControllerGenVersion)
 	}
 
 	return nil

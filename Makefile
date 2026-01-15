@@ -9,7 +9,7 @@ CONTROLLER_GEN_VERSION := 0.20.0
 # Build info
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
-LDFLAGS := -ldflags "-X main.version=$(VERSION) -X main.buildTime=$(BUILD_TIME)"
+LDFLAGS := -ldflags "-X github.com/alteos-gmbh/backstage-crd-gen/internal/versions.Version=$(VERSION) -X github.com/alteos-gmbh/backstage-crd-gen/internal/versions.BuildTime=$(BUILD_TIME)"
 
 .PHONY: all build clean test test-verbose test-integration test-coverage lint fmt vet deps install help generate
 

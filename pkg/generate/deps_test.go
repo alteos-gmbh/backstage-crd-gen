@@ -2,6 +2,8 @@ package generate
 
 import (
 	"testing"
+
+	"github.com/alteos-gmbh/backstage-crd-gen/internal/versions"
 )
 
 func TestParseVersion(t *testing.T) {
@@ -179,7 +181,7 @@ func TestVersion_String(t *testing.T) {
 
 func TestMinControllerGenVersion(t *testing.T) {
 	// Verify the constant is a valid version string
-	v, err := ParseVersion(MinControllerGenVersion)
+	v, err := ParseVersion(versions.MinControllerGenVersion)
 	if err != nil {
 		t.Fatalf("MinControllerGenVersion is not a valid version: %v", err)
 	}

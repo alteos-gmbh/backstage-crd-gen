@@ -304,7 +304,6 @@ func getCommonFields(kind string) []FieldData {
 			FieldData{GoName: "System", GoType: "string", JSONName: "system", Required: false},
 			FieldData{GoName: "DependsOn", GoType: "[]string", JSONName: "dependsOn", Required: false},
 			FieldData{GoName: "DependencyOf", GoType: "[]string", JSONName: "dependencyOf", Required: false},
-			FieldData{GoName: "Alteos", GoType: "apiextensionsv1.JSON", JSONName: "alteos", Required: false, Comment: "Alteos-specific configuration"},
 		)
 	case "Group":
 		fields = []FieldData{
