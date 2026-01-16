@@ -51,7 +51,7 @@ The tool generates CRDs for all Backstage catalog entity types:
 | `users.backstage.io` | User | bsu | Individual users |
 | `locations.backstage.io` | Location | bsl | Catalog locations |
 
-> **Note**: on `kind:Resources`, there is an additional field `spec.alteos`, which accepts arbitrary JSON, allowing you to store custom Alteos-specific configuration.
+> **Note**: on `kind:Resource`, there is an additional field `spec.alteos`, which accepts arbitrary JSON, allowing you to store custom Alteos-specific configuration.
 
 ## How It Works
 
@@ -128,6 +128,27 @@ patches:
     target:
       group: *group
       version: *version
+  # --- kind:API ------------------------------------------------------
+  # APIs may have `spec.definition` references as $text, $json, $yaml, the leading `$` is not supported
+  # strategies:
+  #  - have a specific `move` (if all use same reference)
+  - patch: |-
+      - op: move
+        from: /spec/definition/$text
+        path: /spec/definition
+    target:
+      group: *group
+      version: *version
+      kind: API
+  #  - as `spec.definition` is required for `kind:API`, replace with a comment
+  - patch: |-
+      - op: replace
+        path: /spec/definition
+        value: placeholder to satisfy kubernetes CRD
+    target:
+      group: *group
+      version: *version
+      kind: API
 ```
 
 ## License
