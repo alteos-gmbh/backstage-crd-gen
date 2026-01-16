@@ -9,38 +9,27 @@ The generated CRDs allow you to store Backstage catalog entities as native Kuber
 
 Source: [https://github.com/backstage/backstage/tree/master/packages/catalog-model/src/schema/kinds]
 
-> **Note:** Kubernetes CRDs only allow `name` and `generateName` in the metadata schema. Backstage-specific metadata fields (`title`, `description`, `tags`, `links`) cannot be included in the CRD and must be stored elsewhere (e.g., in annotations or a separate field) if needed.
-
-## Installation
-
-### From Source
-
-```bash
-go install github.com/alteos-gmbh/backstage-crd-gen@latest
-```
-
-### Prerequisites
-
-- Go 1.25+
-- [controller-gen](https://book.kubebuilder.io/reference/controller-gen) (installed automatically with `go install sigs.k8s.io/controller-tools/cmd/controller-gen@latest`)
+> **Note:** Kubernetes CRDs only allow `name` and `generateName` in the metadata schema. Backstage-specific metadata fields
+> (`title`, `description`, `tags`, `links`) cannot be included in the CRD and must be stored elsewhere (e.g., in annotations or a separate field) if needed.
+> See below
 
 ## Usage
 
-### Generate CRDs for the Latest Backstage Version
-
-```bash
-backstage-crd-gen generate
-```
+You need
+- Go 1.25+
+- [controller-gen](https://book.kubebuilder.io/reference/controller-gen) (installed automatically with `go install sigs.k8s.io/controller-tools/cmd/controller-gen@latest`)
 
 This resolves the latest Backstage release and generates CRDs in `crds-gen/<version>/` (e.g., `crds-gen/v1.46.2/`).
 
-### Generate CRDs for a Specific Version
-
-```bash
-backstage-crd-gen generate --version v1.46.2 --output ./crds
+```shell
+backstage-crd-gen generate
 ```
 
-### Flags
+Using a specific Backstage release
+
+```shell
+backstage-crd-gen generate --version v1.46.2 --output ./crds
+```
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
@@ -62,138 +51,7 @@ The tool generates CRDs for all Backstage catalog entity types:
 | `users.backstage.io` | User | bsu | Individual users |
 | `locations.backstage.io` | Location | bsl | Catalog locations |
 
-## Example
-
-### Generate and Apply CRDs
-
-```bash
-# Generate CRDs
-backstage-crd-gen generate --version v1.46.2 --output ./crds
-
-# Apply to cluster
-kubectl apply -f ./crds/
-```
-
-### Create a Component
-
-```yaml
-apiVersion: backstage.io/v1alpha1
-kind: Component
-metadata:
-  name: my-service
-  namespace: default
-spec:
-  type: service
-  lifecycle: production
-  owner: team-platform
-  system: my-system
-```
-
-### Create a Resource with Alteos Configuration
-
-```yaml
-apiVersion: backstage.io/v1alpha1
-kind: Resource
-metadata:
-  name: my-database
-  namespace: default
-spec:
-  type: database
-  lifecycle: production
-  owner: team-platform
-  system: my-system
-  alteos:
-    monitoring:
-      enabled: true
-      interval: 30s
-    backup:
-      schedule: "0 2 * * *"
-      retention: 7d
-```
-
-The `spec.alteos` field accepts arbitrary JSON, allowing you to store custom Alteos-specific configuration.
-
-
-## Development
-
-### Setup
-
-```bash
-# Clone the repository
-git clone https://github.com/alteos-gmbh/backstage-crd-gen.git
-cd backstage-crd-gen
-
-# Install dependencies (including controller-gen)
-make deps-dev
-```
-
-### Makefile Targets
-
-| Target | Description |
-|--------|-------------|
-| `make` | Run full pipeline: deps, fmt, vet, test, build |
-| `make build` | Build binary to `bin/backstage-crd-gen` |
-| `make install` | Install to `$GOPATH/bin` |
-| `make test` | Run unit tests with race detector |
-| `make test-verbose` | Run unit tests with verbose output |
-| `make test-integration` | Run integration tests (requires network) |
-| `make test-coverage` | Generate coverage report |
-| `make lint` | Run golangci-lint |
-| `make fmt` | Format code |
-| `make vet` | Run go vet |
-| `make deps` | Download dependencies |
-| `make deps-dev` | Install dev tools (controller-gen, linter) |
-| `make generate` | Generate CRDs for latest Backstage |
-| `make generate-version VERSION=v1.25.0` | Generate CRDs for specific version |
-| `make clean` | Remove build artifacts |
-| `make help` | Show all available targets |
-
-### Testing
-
-```bash
-# Run unit tests
-make test
-
-# Run with verbose output
-make test-verbose
-
-# Run integration tests (requires controller-gen and network)
-make test-integration
-
-# Generate coverage report
-make test-coverage
-```
-
-### Building
-
-```bash
-# Build binary
-make build
-
-# Binary is output to bin/backstage-crd-gen
-./bin/backstage-crd-gen --help
-```
-
-## Architecture
-
-```text
-backstage-crd-gen/
-├── cmd/
-│   ├── root.go          # CLI root command
-│   └── generate.go      # Generate subcommand
-├── pkg/
-│   ├── fetch/
-│   │   └── schema.go    # Fetch schemas from GitHub
-│   ├── schema/
-│   │   └── parser.go    # JSON schema parsing
-│   └── generate/
-│       ├── types.go     # Go type generation
-│       ├── crds.go      # CRD generation via controller-gen
-│       └── deps.go      # Dependency version checking
-├── main.go
-├── Makefile
-└── go.mod
-```
+> **Note**: on `kind:Resources`, there is an additional field `spec.alteos`, which accepts arbitrary JSON, allowing you to store custom Alteos-specific configuration.
 
 ## How It Works
 
@@ -214,6 +72,63 @@ The tool automatically converts JSON schema constraints to Kubernetes validation
 | `enum` | `+kubebuilder:validation:Enum` |
 | `minimum` / `maximum` | `+kubebuilder:validation:Minimum` / `Maximum` |
 | `minItems` / `maxItems` | `+kubebuilder:validation:MinItems` / `MaxItems` |
+
+---
+
+## Stripping Backstage.io manifests for Kubernetes
+
+Utilizing [kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), one can use `catalog-info.yaml` as a `resources` entry and then `remove` or `move` unsupported `metadata` fields
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - catalog-info.yaml
+
+# The below is needed to strip Backstage.io's catalog down to kubernetes manifests
+# Note: for the `remove` operation, the target MUST exist (https://datatracker.ietf.org/doc/html/rfc6902#section-4.2)
+patches:
+  # metadata.tags
+  - patch: |-
+      - op: add
+        path: /metadata/tags
+        value: foo
+      - op: remove
+        path: /metadata/tags
+    target:
+      group: &group backstage.io
+      version: &version v1alpha1
+  # metadata.links
+  - patch: |-
+      - op: add
+        path: /metadata/links
+        value: foo
+      - op: remove
+        path: /metadata/links
+    target:
+      group: *group
+      version: *version
+  # metadata.description
+  - patch: |-
+      - op: add
+        path: /metadata/description
+        value: foo
+      - op: remove
+        path: /metadata/description
+    target:
+      group: *group
+      version: *version
+  # metadata.title
+  - patch: |-
+      - op: add
+        path: /metadata/title
+        value: foo
+      - op: remove
+        path: /metadata/title
+    target:
+      group: *group
+      version: *version
+```
 
 ## License
 
