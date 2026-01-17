@@ -79,6 +79,8 @@ The tool automatically converts JSON schema constraints to Kubernetes validation
 
 Utilizing [kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), one can use `catalog-info.yaml` as a `resources` entry and then `remove` or `move` unsupported `metadata` fields
 
+**See this in action**: `kubectl kustomize ./example`
+
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -129,7 +131,7 @@ patches:
       group: *group
       version: *version
   # --- kind:API ------------------------------------------------------
-  # APIs may have `spec.definition` references as $text, $json, $yaml, the leading `$` is not supported
+  # APIs may have `spec.definition` references as $text, $json, $yaml, but CRD defines `spec.definition` as string
   # strategies:
   #  - have a specific `move` (if all use same reference)
   - patch: |-

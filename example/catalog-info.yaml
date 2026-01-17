@@ -21,7 +21,7 @@ spec:
   system: examples
   providesApis: [example-grpc-api]
   dependsOn:
-    - resource:quotation-db
+    - resource:example-db
 ---
 # https://backstage.io/docs/features/software-catalog/descriptor-format#kind-api
 apiVersion: backstage.io/v1alpha1
@@ -47,7 +47,7 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
-  name: quotation-db
+  name: example-db
   labels:
     alteos.com/env-sync-relevant: "true"
 spec:
