@@ -37,6 +37,7 @@ type Profile struct {
 
 {{range .Entities}}
 // {{.Kind}}Spec defines the spec for a Backstage {{.Kind}} entity
+// +kubebuilder:pruning:PreserveUnknownFields
 type {{.Kind}}Spec struct {
 {{range .Fields}}{{range .Markers}}	// {{.}}
 {{end}}	{{.GoName}} {{.GoType}} ` + "`" + `json:"{{.JSONName}}{{if not .Required}},omitempty{{end}}"` + "`" + `{{if .Comment}} // {{.Comment}}{{end}}
@@ -182,11 +183,6 @@ var entityFieldsMap = map[string][]FieldData{
 	},
 }
 
-// Custom fields added to specific entity kinds
-var customFieldsMap = map[string][]FieldData{
-	"Resource": {{GoName: "Alteos", GoType: "apiextensionsv1.JSON", JSONName: "alteos", Required: false, Comment: "Alteos-specific configuration"}},
-}
-
 // GenerateTypes generates Go types from parsed schemas
 func GenerateTypes(entities []*schema.ParsedEntity, outputDir string) error {
 	if err := os.MkdirAll(outputDir, 0755); err != nil {
@@ -291,16 +287,6 @@ func extractFields(entity *schema.ParsedEntity) []FieldData {
 		return getCommonFields(entity.Kind)
 	}
 
-	// Add custom fields for specific kinds
-	fields = appendCustomFields(entity.Kind, fields)
-
-	return fields
-}
-
-func appendCustomFields(kind string, fields []FieldData) []FieldData {
-	if custom, ok := customFieldsMap[kind]; ok {
-		fields = append(fields, custom...)
-	}
 	return fields
 }
 
