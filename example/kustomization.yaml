@@ -1,0 +1,69 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - catalog-info.yaml
+
+# The below is needed to strip Backstage.io's catalog down to kubernetes manifests
+# Note: for the `remove` operation, the target MUST exist (https://datatracker.ietf.org/doc/html/rfc6902#section-4.2)
+patches:
+  # metadata.tags
+  - patch: |-
+      - op: add
+        path: /metadata/tags
+        value: foo
+      - op: remove
+        path: /metadata/tags
+    target:
+      group: &group backstage.io
+      version: &version v1alpha1
+  # metadata.links
+  - patch: |-
+      - op: add
+        path: /metadata/links
+        value: foo
+      - op: remove
+        path: /metadata/links
+    target:
+      group: *group
+      version: *version
+  # metadata.description
+  - patch: |-
+      - op: add
+        path: /metadata/description
+        value: foo
+      - op: remove
+        path: /metadata/description
+    target:
+      group: *group
+      version: *version
+  # metadata.title
+  - patch: |-
+      - op: add
+        path: /metadata/title
+        value: foo
+      - op: remove
+        path: /metadata/title
+    target:
+      group: *group
+      version: *version
+  # --- kind:API ------------------------------------------------------
+  # APIs may have `spec.definition` references as $text, $json, $yaml, but CRD defines `spec.definition` as string
+  # strategies:
+  #  - have a specific `move` (if all use same reference)
+#  - patch: |-
+#      - op: move
+#        from: /spec/definition/$text
+#        path: /spec/definition
+#    target:
+#      group: *group
+#      version: *version
+#      kind: API
+  #  - as `spec.definition` is required for `kind:API`, replace with a comment
+#  - patch: |-
+#      - op: replace
+#        path: /spec/definition
+#        value: placeholder to satisfy kubernetes CRD
+#    target:
+#      group: *group
+#      version: *version
+#      kind: API
