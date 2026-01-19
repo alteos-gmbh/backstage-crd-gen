@@ -423,33 +423,3 @@ func TestSchemaToGoType(t *testing.T) {
 		})
 	}
 }
-
-func TestAppendCustomFields(t *testing.T) {
-	// Test Resource kind gets Alteos field
-	fields := []FieldData{
-		{GoName: "Type", JSONName: "type"},
-	}
-
-	result := appendCustomFields("Resource", fields)
-
-	hasAlteos := false
-	for _, f := range result {
-		if f.GoName == "Alteos" {
-			hasAlteos = true
-			if f.GoType != "apiextensionsv1.JSON" {
-				t.Errorf("expected Alteos field type to be apiextensionsv1.JSON, got %s", f.GoType)
-			}
-		}
-	}
-	if !hasAlteos {
-		t.Error("expected Alteos field for Resource kind")
-	}
-
-	// Test other kind doesn't get Alteos field
-	componentResult := appendCustomFields("Component", fields)
-	for _, f := range componentResult {
-		if f.GoName == "Alteos" {
-			t.Error("Component should not have Alteos field")
-		}
-	}
-}

@@ -46,12 +46,12 @@ The tool generates CRDs for all Backstage catalog entity types:
 | `apis.backstage.io` | API | bsa | API definitions |
 | `systems.backstage.io` | System | bss | Systems grouping components |
 | `domains.backstage.io` | Domain | bsd | Business domains |
-| `resources.backstage.io` | Resource | bsr | Infrastructure resources (includes `spec.alteos` for custom config) |
+| `resources.backstage.io` | Resource | bsr | Infrastructure resources |
 | `groups.backstage.io` | Group | bsg | Teams and groups |
 | `users.backstage.io` | User | bsu | Individual users |
 | `locations.backstage.io` | Location | bsl | Catalog locations |
 
-> **Note**: on `kind:Resource`, there is an additional field `spec.alteos`, which accepts arbitrary JSON, allowing you to store custom Alteos-specific configuration.
+> **Note**: All entity specs support arbitrary additional fields (via `x-kubernetes-preserve-unknown-fields`), matching Backstage's flexibility. For example, you can add custom fields like `spec.alteos` to store organization-specific configuration.
 
 ## How It Works
 
