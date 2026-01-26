@@ -125,9 +125,9 @@ type FieldData struct {
 var printColumnsMap = map[string][]PrintColumnData{
 	"Component": {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
 	"API":       {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
-	"System":    {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
-	"Domain":    {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
-	"Resource":  {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Lifecycle", Type: "string", JSONPath: ".spec.lifecycle"}},
+	"System":    {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "Domain", Type: "string", JSONPath: ".spec.domain"}},
+	"Domain":    {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "SubdomainOf", Type: "string", JSONPath: ".spec.subdomainOf"}},
+	"Resource":  {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Owner", Type: "string", JSONPath: ".spec.owner"}, {Name: "System", Type: "string", JSONPath: ".spec.system"}},
 	"Group":     {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Parent", Type: "string", JSONPath: ".spec.parent"}},
 	"User":      {{Name: "DisplayName", Type: "string", JSONPath: ".spec.profile.displayName"}, {Name: "Email", Type: "string", JSONPath: ".spec.profile.email"}},
 	"Location":  {{Name: "Type", Type: "string", JSONPath: ".spec.type"}, {Name: "Target", Type: "string", JSONPath: ".spec.target"}},
