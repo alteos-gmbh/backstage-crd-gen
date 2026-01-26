@@ -157,7 +157,9 @@ var entityFieldsMap = map[string][]FieldData{
 	"System": {
 		{GoName: "Domain", GoType: "string", JSONName: "domain", Required: false},
 	},
-	"Domain": {}, // Just base fields
+	"Domain": {
+		{GoName: "SubdomainOf", GoType: "string", JSONName: "subdomainOf", Required: false},
+	},
 	"Resource": {
 		{GoName: "System", GoType: "string", JSONName: "system", Required: false},
 		{GoName: "DependsOn", GoType: "[]string", JSONName: "dependsOn", Required: false},
